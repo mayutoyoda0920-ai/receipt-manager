@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飲食店 経費管理ツール</title>
+<!-- Tesseract.js for OCR -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<!-- SheetJS for Excel export -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #2c5f2d;
+    --primary-light: #97bc62;
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --text: #333333;
+    --text-light: #666666;
+    --border: #e0e0e0;
+    --danger: #c0392b;
+    --danger-light: #e74c3c;
+    --info: #3498db;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  header {
+    background: var(--primary); color: white; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { font-size: 20px; font-weight: 600; }
+  .header-actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 14px; font-weight: 500; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary-light); color: white; }
+  .btn-primary:hover { background: #7da64e; }
+  .btn-secondary { background: white; color: var(--primary); border: 1px solid var(--primary); }
+  .btn-secondary:hover { background: #f0f7f0; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: var(--danger-light); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  .year-selector { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .year-selector select {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 16px; background: white;
+  }
+
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .summary-card {
+    background: var(--card); border-radius: 10px; padding: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); text-align: center;
+  }
+  .summary-card .label { font-size: 12px; color: var(--text-light); margin-bottom: 2px; }
+  .summary-card .amount { font-size: 20px; font-weight: 700; color: var(--primary); }
+  .summary-card.total { background: var(--primary); color: white; grid-column: 1 / -1; }
+  .summary-card.total .label { color: rgba(255,255,255,0.8); }
+  .summary-card.total .amount { color: white; font-size: 28px; }
+
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    border-bottom: 2px solid var(--border); overflow-x: auto; flex-wrap: nowrap;
+  }
+  .tab {
+    padding: 10px 14px; cursor: pointer; font-size: 13px; font-weight: 500;
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+    transition: all 0.2s; white-space: nowrap; color: var(--text-light);
+  }
+  .tab:hover { color: var(--primary); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .table-wrapper {
+    background: var(--card); border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow-x: auto; margin-bottom: 24px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+  th { background: #f8f8f5; font-weight: 600; color: var(--text-light); position: sticky; top: 0; }
+  tr:hover { background: #fafaf7; }
+  .amount-cell { text-align: right; font-weight: 600; }
+  .date-cell { white-space: nowrap; }
+  .receipt-thumb {
+    width: 36px; height: 36px; border-radius: 6px; object-fit: cover;
+    cursor: pointer; border: 1px solid var(--border);
+  }
+  .no-image {
+    width: 36px; height: 36px; border-radius: 6px; background: #eee;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; color: #ccc;
+  }
+  .category-subtotal { font-weight: 700; background: #f0f7f0; color: var(--primary); }
+
+  .chart-container {
+    background: var(--card); border-radius: 10px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 24px;
+  }
+  .chart-container h3 { font-size: 16px; margin-bottom: 16px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 20px; }
+  .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; max-width: 50px; background: var(--primary-light); border-radius: 4px 4px 0 0; transition: height 0.3s; min-height: 2px; }
+  .bar-label { font-size: 11px; color: var(--text-light); margin-top: 6px; }
+  .bar-value { font-size: 10px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; padding: 24px;
+    max-width: 560px; width: 92%; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 20px; color: var(--primary); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-light); margin-bottom: 4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 14px; font-family: inherit;
+  }
+  .form-group textarea { resize: vertical; min-height: 50px; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(44,95,45,0.1);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  .photo-upload-area {
+    border: 2px dashed var(--border); border-radius: 8px; padding: 16px;
+    text-align: center; cursor: pointer; transition: all 0.2s; position: relative;
+  }
+  .photo-upload-area:hover { border-color: var(--primary); background: #f0f7f0; }
+  .photo-upload-area input { display: none; }
+  .photo-preview { max-width: 100%; max-height: 180px; border-radius: 6px; margin-top: 8px; }
+
+  /* OCR Status */
+  .ocr-status {
+    background: #e8f4fd; border: 1px solid #b8daff; border-radius: 6px;
+    padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: #004085;
+    display: none; align-items: center; gap: 8px;
+  }
+  .ocr-status.active { display: flex; }
+  .ocr-status.success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+  .ocr-status.error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid #b8daff; border-top-color: #004085;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .auto-detected {
+    font-size: 11px; color: var(--info); margin-top: 2px; font-style: italic;
+  }
+
+  /* Store mapping config */
+  .mapping-badge {
+    display: inline-block; background: #e8f4fd; color: #004085;
+    padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 6px;
+  }
+
+  /* Image viewer */
+  .image-viewer {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); z-index: 300; align-items: center;
+    justify-content: center; cursor: pointer;
+  }
+  .image-viewer.active { display: flex; }
+  .image-viewer img { max-width: 90%; max-height: 90vh; border-radius: 8px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* Store mapping modal */
+  .mapping-list { max-height: 400px; overflow-y: auto; }
+  .mapping-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .mapping-item input { flex: 1; }
+  .mapping-item select { flex: 1; }
+
+  @media (max-width: 768px) {
+    .container { padding: 16px; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    th, td { padding: 8px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>飲食店 経費管理</h1>
+  <div class="header-actions">
+    <button class="btn btn-secondary" onclick="openMappingModal()">店舗設定</button>
+    <button class="btn btn-secondary" onclick="exportExcel()">Excel出力</button>
+    <button class="btn btn-primary" onclick="openAddModal()">+ 経費を追加</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="year-selector">
+    <label style="font-weight:600;">対象年度:</label>
+    <select id="yearSelect" onchange="render()"></select>
+  </div>
+
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <div class="chart-container">
+    <h3>月別経費推移</h3>
+    <div class="bar-chart" id="barChart"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="table-wrapper">
+    <table id="expenseTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="icon">&#128203;</div>
+      <p>データがありません。<br>「+ 経費を追加」ボタンからレシートを登録しましょう。</p>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h2 id="modalTitle">経費を追加</h2>
+    <input type="hidden" id="editId">
+
+    <div class="form-group">
+      <label>レシート写真（アップロードで自動読取）</label>
+      <div class="photo-upload-area" id="photoUpload" onclick="document.getElementById('photoInput').click()">
+        <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(event)">
+        <div id="photoPlaceholder">
+          <div style="font-size:28px;margin-bottom:6px;">&#128247;</div>
+          <div style="font-size:13px;color:var(--text-light)">クリックまたはドラッグで写真を追加<br><small>写真から日付・店名を自動認識します</small></div>
+        </div>
+        <img id="photoPreview" class="photo-preview" style="display:none;">
+      </div>
+    </div>
+
+    <div class="ocr-status" id="ocrStatus">
+      <div class="spinner" id="ocrSpinner"></div>
+      <span id="ocrMessage">レシートを読み取り中...</span>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>日付 *</label>
+        <input type="date" id="inputDate" required>
+        <div class="auto-detected" id="dateDetected" style="display:none;"></div>
+      </div>
+      <div class="form-group">
+        <label>金額（税込）*</label>
+        <input type="number" id="inputAmount" placeholder="0" min="0">
+        <div class="auto-detected" id="amountDetected" style="display:none;"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>店舗・取引先</label>
+      <input type="text" id="inputStore" placeholder="例: 業務スーパー" oninput="autoDetectCategory()">
+      <div class="auto-detected" id="storeDetected" style="display:none;"></div>
+    </div>
+
+    <div class="form-group">
+      <label>勘定科目（eTax） * <span class="mapping-badge" id="autoCategoryBadge" style="display:none;">自動判定</span></label>
+      <select id="inputCategory"></select>
+      <div class="auto-detected" id="categoryDetected" style="display:none;"></div>
+    </div>
+
+    <div class="form-group">
+      <label>内容・メモ</label>
+      <textarea id="inputMemo" placeholder="例: 野菜類まとめ買い"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeAddModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveExpense()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Store Mapping Modal -->
+<div class="modal-overlay" id="mappingModal">
+  <div class="modal" style="max-width:600px;">
+    <h2>店舗 → 勘定科目 マッピング設定</h2>
+    <p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">
+      店名のキーワードを登録すると、入力時に勘定科目を自動判定します。<br>
+      レシートの店名に含まれるキーワードを設定してください。
+    </p>
+    <div class="mapping-list" id="mappingList"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;">
+      <button class="btn btn-secondary" onclick="addMappingRow()">+ ルール追加</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeMappingModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMappings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Viewer -->
+<div class="image-viewer" id="imageViewer" onclick="this.classList.remove('active')">
+  <img id="viewerImage" src="">
+</div>
+
+<script>
+// ==========================================
+// eTax 青色申告決算書（一般用）の全勘定科目
+// ==========================================
+const ETAX_CATEGORIES = [
+  '仕入高',
+  '租税公課',
+  '荷造運賃',
+  '水道光熱費',
+  '旅費交通費',
+  '通信費',
+  '広告宣伝費',
+  '接待交際費',
+  '損害保険料',
+  '修繕費',
+  '消耗品費',
+  '減価償却費',
+  '福利厚生費',
+  '給料賃金',
+  '外注工賃',
+  '利子割引料',
+  '地代家賃',
+  '貸倒金',
+  '雑費'
+];
+
+// ==========================================
+// デフォルトの店舗→勘定科目マッピング（飲食店向け）
+// ==========================================
+const DEFAULT_MAPPINGS = [
+  // 仕入高（食材・飲料）
+  { keyword: '業務スーパー', category: '仕入高' },
+  { keyword: 'スーパー', category: '仕入高' },
+  { keyword: 'イオン', category: '仕入高' },
+  { keyword: 'ライフ', category: '仕入高' },
+  { keyword: 'マルエツ', category: '仕入高' },
+  { keyword: 'オーケー', category: '仕入高' },
+  { keyword: 'OK', category: '仕入高' },
+  { keyword: 'コストコ', category: '仕入高' },
+  { keyword: '西友', category: '仕入高' },
+  { keyword: 'まいばすけっと', category: '仕入高' },
+  { keyword: '肉のハナマサ', category: '仕入高' },
+  { keyword: 'ハナマサ', category: '仕入高' },
+  { keyword: '八百屋', category: '仕入高' },
+  { keyword: '魚屋', category: '仕入高' },
+  { keyword: '市場', category: '仕入高' },
+  { keyword: '酒店', category: '仕入高' },
+  { keyword: '酒屋', category: '仕入高' },
+  { keyword: 'カクヤス', category: '仕入高' },
+  { keyword: 'やまや', category: '仕入高' },
+  { keyword: '食品', category: '仕入高' },
+  { keyword: '青果', category: '仕入高' },
+  { keyword: '精肉', category: '仕入高' },
+  { keyword: '鮮魚', category: '仕入高' },
+  // 水道光熱費
+  { keyword: '電力', category: '水道光熱費' },
+  { keyword: 'TEPCO', category: '水道光熱費' },
+  { keyword: '東京電力', category: '水道光熱費' },
+  { keyword: '関西電力', category: '水道光熱費' },
+  { keyword: '中部電力', category: '水道光熱費' },
+  { keyword: 'ガス', category: '水道光熱費' },
+  { keyword: '東京ガス', category: '水道光熱費' },
+  { keyword: '大阪ガス', category: '水道光熱費' },
+  { keyword: '水道局', category: '水道光熱費' },
+  { keyword: '水道', category: '水道光熱費' },
+  // 通信費
+  { keyword: 'NTT', category: '通信費' },
+  { keyword: 'ドコモ', category: '通信費' },
+  { keyword: 'docomo', category: '通信費' },
+  { keyword: 'au', category: '通信費' },
+  { keyword: 'KDDI', category: '通信費' },
+  { keyword: 'ソフトバンク', category: '通信費' },
+  { keyword: 'SoftBank', category: '通信費' },
+  { keyword: '楽天モバイル', category: '通信費' },
+  // 荷造運賃
+  { keyword: 'ヤマト', category: '荷造運賃' },
+  { keyword: '佐川', category: '荷造運賃' },
+  { keyword: '日本郵便', category: '荷造運賃' },
+  { keyword: '郵便局', category: '荷造運賃' },
+  { keyword: 'クロネコ', category: '荷造運賃' },
+  // 消耗品費
+  { keyword: 'ダイソー', category: '消耗品費' },
+  { keyword: 'セリア', category: '消耗品費' },
+  { keyword: 'キャンドゥ', category: '消耗品費' },
+  { keyword: '100均', category: '消耗品費' },
+  { keyword: 'ホームセンター', category: '消耗品費' },
+  { keyword: 'カインズ', category: '消耗品費' },
+  { keyword: 'コーナン', category: '消耗品費' },
+  { keyword: 'コメリ', category: '消耗品費' },
+  { keyword: 'ビバホーム', category: '消耗品費' },
+  { keyword: 'ニトリ', category: '消耗品費' },
+  { keyword: 'アスクル', category: '消耗品費' },
+  { keyword: 'モノタロウ', category: '消耗品費' },
+  // 旅費交通費
+  { keyword: 'JR', category: '旅費交通費' },
+  { keyword: 'タクシー', category: '旅費交通費' },
+  { keyword: '鉄道', category: '旅費交通費' },
+  { keyword: 'Suica', category: '旅費交通費' },
+  { keyword: 'PASMO', category: '旅費交通費' },
+  { keyword: 'ガソリン', category: '旅費交通費' },
+  { keyword: 'ENEOS', category: '旅費交通費' },
+  { keyword: '出光', category: '旅費交通費' },
+  { keyword: 'コスモ石油', category: '旅費交通費' },
+  // 広告宣伝費
+  { keyword: 'ぐるなび', category: '広告宣伝費' },
+  { keyword: '食べログ', category: '広告宣伝費' },
+  { keyword: 'ホットペッパー', category: '広告宣伝費' },
+  { keyword: 'Google広告', category: '広告宣伝費' },
+  { keyword: 'Facebook', category: '広告宣伝費' },
+  { keyword: 'Instagram', category: '広告宣伝費' },
+  { keyword: '印刷', category: '広告宣伝費' },
+  { keyword: 'ラクスル', category: '広告宣伝費' },
+  // 損害保険料
+  { keyword: '保険', category: '損害保険料' },
+  { keyword: '損保', category: '損害保険料' },
+  // 地代家賃
+  { keyword: '不動産', category: '地代家賃' },
+  { keyword: '家賃', category: '地代家賃' },
+  { keyword: '賃料', category: '地代家賃' },
+  // 租税公課
+  { keyword: '税務署', category: '租税公課' },
+  { keyword: '収入印紙', category: '租税公課' },
+  { keyword: '県税', category: '租税公課' },
+  { keyword: '市税', category: '租税公課' },
+];
+
+// ==========================================
+// State
+// ==========================================
+let expenses = JSON.parse(localStorage.getItem('expenses') || '[]');
+let storeMappings = JSON.parse(localStorage.getItem('storeMappings') || 'null') || DEFAULT_MAPPINGS;
+let activeTab = 'all';
+let currentPhotoData = null;
+
+// Save initial mappings
+if (!localStorage.getItem('storeMappings')) {
+  localStorage.setItem('storeMappings', JSON.stringify(DEFAULT_MAPPINGS));
+}
+
+// Populate category select
+function populateCategorySelect() {
+  const sel = document.getElementById('inputCategory');
+  sel.innerHTML = ETAX_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+populateCategorySelect();
+
+// ==========================================
+// OCR - Tesseract.js
+// ==========================================
+async function runOCR(imageData) {
+  const status = document.getElementById('ocrStatus');
+  const msg = document.getElementById('ocrMessage');
+  const spinner = document.getElementById('ocrSpinner');
+
+  status.className = 'ocr-status active';
+  spinner.style.display = 'block';
+  msg.textContent = 'レシートを読み取り中...（初回は少し時間がかかります）';
+
+  try {
+    const result = await Tesseract.recognize(imageData, 'jpn+eng', {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.round((m.progress || 0) * 100);
+          msg.textContent = `読み取り中... ${pct}%`;
+        }
+      }
+    });
+
+    const text = result.data.text;
+    console.log('OCR Result:', text);
+
+    // Parse results
+    const parsed = parseReceipt(text);
+
+    status.className = 'ocr-status active success';
+    spinner.style.display = 'none';
+
+    const detections = [];
+    if (parsed.date) detections.push('日付');
+    if (parsed.store) detections.push('店名');
+    if (parsed.amount) detections.push('金額');
+
+    if (detections.length > 0) {
+      msg.textContent = `自動認識: ${detections.join('・')} を検出しました`;
+    } else {
+      msg.textContent = '文字を検出しましたが、自動入力できる項目がありませんでした。手動で入力してください。';
+      status.className = 'ocr-status active error';
+    }
+
+    // Apply parsed values
+    if (parsed.date) {
+      document.getElementById('inputDate').value = parsed.date;
+      document.getElementById('dateDetected').textContent = `自動検出: ${parsed.date}`;
+      document.getElementById('dateDetected').style.display = 'block';
+    }
+    if (parsed.store) {
+      document.getElementById('inputStore').value = parsed.store;
+      document.getElementById('storeDetected').textContent = `自動検出: ${parsed.store}`;
+      document.getElementById('storeDetected').style.display = 'block';
+      autoDetectCategory();
+    }
+    if (parsed.amount) {
+      document.getElementById('inputAmount').value = parsed.amount;
+      document.getElementById('amountDetected').textContent = `自動検出: ¥${Number(parsed.amount).toLocaleString()}`;
+      document.getElementById('amountDetected').style.display = 'block';
+    }
+
+  } catch (err) {
+    console.error('OCR Error:', err);
+    status.className = 'ocr-status active error';
+    spinner.style.display = 'none';
+    msg.textContent = 'レシートの読み取りに失敗しました。手動で入力してください。';
+  }
+}
+
+// ==========================================
+// Receipt parsing
+// ==========================================
+function parseReceipt(text) {
+  const result = { date: null, store: null, amount: null };
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+  // --- Date detection ---
+  // Patterns: 2024年1月15日, 2024/01/15, 2024-01-15, R6.1.15, 令和6年1月15日
+  const datePatterns = [
+    // 2024年1月15日 or 2024年01月15日
+    /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/,
+    // 2024/01/15 or 2024/1/15
+    /(\d{4})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})/,
+    // 令和6年1月15日
+    /令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/,
+    // R6.1.15 or R06.01.15
+    /[RＲ]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})/,
+  ];
+
+  for (const line of lines) {
+    if (result.date) break;
+    // Western date
+    let m = line.match(datePatterns[0]) || line.match(datePatterns[1]);
+    if (m) {
+      const y = parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
+      if (y >= 2000 && y <= 2099 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        continue;
+      }
+    }
+    // Reiwa date
+    m = line.match(datePatterns[2]);
+    if (m) {
+      const y = 2018 + parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        continue;
+      }
+    }
+    m = line.match(datePatterns[3]);
+    if (m) {
+      const y = 2018 + parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        continue;
+      }
+    }
+  }
+
+  // --- Store name detection ---
+  // Usually in first few lines of receipt
+  const skipWords = ['レシート','領収書','領収証','御中','様','店舗','TEL','tel','電話',
+    'T\\d','登録番号','インボイス','適格','\\d{2,4}[/\\-]','合計','小計','税','¥','円'];
+  const skipRegex = new RegExp(skipWords.join('|'), 'i');
+
+  for (let i = 0; i < Math.min(lines.length, 5); i++) {
+    const line = lines[i].replace(/[\s　]+/g, ' ').trim();
+    if (line.length < 2 || line.length > 30) continue;
+    if (/^\d+$/.test(line)) continue;
+    if (skipRegex.test(line)) continue;
+    // Likely store name
+    result.store = line;
+    break;
+  }
+
+  // --- Amount detection ---
+  // Look for 合計, 合 計, 計, total patterns
+  const amountPatterns = [
+    /(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*[¥￥]?\s*([0-9,]+)/,
+    /(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*(\d[\d,]*)\s*円?/,
+    /[¥￥]\s*([0-9,]{3,})/,
+  ];
+
+  // Scan from bottom for totals
+  const reversedLines = [...lines].reverse();
+  for (const line of reversedLines) {
+    if (result.amount) break;
+    for (const pat of amountPatterns) {
+      const m = line.match(pat);
+      if (m) {
+        const val = parseInt(m[1].replace(/,/g, ''));
+        if (val > 0 && val < 10000000) {
+          result.amount = val;
+          break;
+        }
+      }
+    }
+  }
+
+  // If no total found, find the largest number (likely the total)
+  if (!result.amount) {
+    let maxAmount = 0;
+    for (const line of lines) {
+      const matches = line.match(/([0-9,]{3,})/g);
+      if (matches) {
+        for (const numStr of matches) {
+          const val = parseInt(numStr.replace(/,/g, ''));
+          if (val > maxAmount && val < 10000000) maxAmount = val;
+        }
+      }
+    }
+    if (maxAmount > 0) result.amount = maxAmount;
+  }
+
+  return result;
+}
+
+// ==========================================
+// Auto-detect category from store name
+// ==========================================
+function autoDetectCategory() {
+  const store = document.getElementById('inputStore').value.trim();
+  if (!store) {
+    document.getElementById('autoCategoryBadge').style.display = 'none';
+    document.getElementById('categoryDetected').style.display = 'none';
+    return;
+  }
+
+  const storeLower = store.toLowerCase();
+  for (const mapping of storeMappings) {
+    if (storeLower.includes(mapping.keyword.toLowerCase())) {
+      document.getElementById('inputCategory').value = mapping.category;
+      document.getElementById('autoCategoryBadge').style.display = 'inline-block';
+      document.getElementById('categoryDetected').textContent = `「${mapping.keyword}」→ ${mapping.category} に自動判定`;
+      document.getElementById('categoryDetected').style.display = 'block';
+      return;
+    }
+  }
+
+  document.getElementById('autoCategoryBadge').style.display = 'none';
+  document.getElementById('categoryDetected').style.display = 'none';
+}
+
+// ==========================================
+// Photo handling
+// ==========================================
+function handlePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const maxW = 800;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = h * maxW / w; w = maxW; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentPhotoData = canvas.toDataURL('image/jpeg', 0.7);
+      document.getElementById('photoPreview').src = currentPhotoData;
+      document.getElementById('photoPreview').style.display = 'block';
+      document.getElementById('photoPlaceholder').style.display = 'none';
+
+      // Run OCR on the image
+      runOCR(currentPhotoData);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ==========================================
+// Render functions
+// ==========================================
+function initYearSelector() {
+  const select = document.getElementById('yearSelect');
+  const currentYear = new Date().getFullYear();
+  const years = new Set();
+  expenses.forEach(e => years.add(new Date(e.date).getFullYear()));
+  years.add(currentYear);
+  const sorted = [...years].sort((a, b) => b - a);
+  const prev = select.value;
+  select.innerHTML = sorted.map(y => `<option value="${y}">${y}年</option>`).join('');
+  select.value = prev || currentYear;
+}
+
+function getSelectedYear() { return parseInt(document.getElementById('yearSelect').value); }
+
+function getFilteredExpenses() {
+  const year = getSelectedYear();
+  let filtered = expenses.filter(e => new Date(e.date).getFullYear() === year);
+  if (activeTab !== 'all') filtered = filtered.filter(e => e.category === activeTab);
+  return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+function formatAmount(n) { return '¥' + Number(n).toLocaleString(); }
+
+function renderSummary() {
+  const year = getSelectedYear();
+  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
+  const total = yearExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  const categoryTotals = {};
+  yearExpenses.forEach(e => { categoryTotals[e.category] = (categoryTotals[e.category] || 0) + Number(e.amount); });
+
+  const grid = document.getElementById('summaryGrid');
+  let html = `<div class="summary-card total"><div class="label">${year}年 年間合計経費</div><div class="amount">${formatAmount(total)}</div></div>`;
+
+  // Show by eTax order
+  ETAX_CATEGORIES.forEach(cat => {
+    if (categoryTotals[cat]) {
+      html += `<div class="summary-card"><div class="label">${cat}</div><div class="amount">${formatAmount(categoryTotals[cat])}</div></div>`;
+    }
+  });
+  grid.innerHTML = html;
+}
+
+function renderChart() {
+  const year = getSelectedYear();
+  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
+  const monthly = Array(12).fill(0);
+  yearExpenses.forEach(e => { monthly[new Date(e.date).getMonth()] += Number(e.amount); });
+  const max = Math.max(...monthly, 1);
+  const chart = document.getElementById('barChart');
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  chart.innerHTML = months.map((m, i) => {
+    const pct = (monthly[i] / max) * 100;
+    const val = monthly[i] > 0 ? (monthly[i] >= 10000 ? Math.round(monthly[i]/10000) + '万' : formatAmount(monthly[i])) : '';
+    return `<div class="bar-item"><div class="bar-value">${val}</div><div class="bar" style="height:${Math.max(pct, 1)}%"></div><div class="bar-label">${m}</div></div>`;
+  }).join('');
+}
+
+function renderTabs() {
+  const year = getSelectedYear();
+  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
+  const cats = new Set(yearExpenses.map(e => e.category));
+  let html = `<div class="tab ${activeTab === 'all' ? 'active' : ''}" onclick="activeTab='all';render()">すべて</div>`;
+  ETAX_CATEGORIES.forEach(c => {
+    if (cats.has(c)) {
+      const escaped = c.replace(/'/g, "\\'");
+      html += `<div class="tab ${activeTab === c ? 'active' : ''}" onclick="activeTab='${escaped}';render()">${c}</div>`;
+    }
+  });
+  document.getElementById('tabs').innerHTML = html;
+}
+
+function renderTable() {
+  const filtered = getFilteredExpenses();
+  const thead = document.getElementById('tableHead');
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  thead.innerHTML = `<tr><th>写真</th><th>日付</th><th>勘定科目</th><th>取引先</th><th>内容</th><th style="text-align:right">金額</th><th>操作</th></tr>`;
+
+  if (filtered.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  let html = '';
+  if (activeTab === 'all') {
+    const groups = {};
+    filtered.forEach(e => { if (!groups[e.category]) groups[e.category] = []; groups[e.category].push(e); });
+
+    ETAX_CATEGORIES.forEach(cat => {
+      if (!groups[cat]) return;
+      const catTotal = groups[cat].reduce((s, e) => s + Number(e.amount), 0);
+      html += `<tr class="category-subtotal"><td colspan="5">${cat}（${groups[cat].length}件）</td><td class="amount-cell">${formatAmount(catTotal)}</td><td></td></tr>`;
+      groups[cat].forEach(e => { html += renderRow(e); });
+    });
+
+    const grandTotal = filtered.reduce((s, e) => s + Number(e.amount), 0);
+    html += `<tr style="background:var(--primary);color:white;font-weight:700;"><td colspan="5">経費合計</td><td class="amount-cell">${formatAmount(grandTotal)}</td><td></td></tr>`;
+  } else {
+    filtered.forEach(e => { html += renderRow(e); });
+    const subtotal = filtered.reduce((s, e) => s + Number(e.amount), 0);
+    html += `<tr class="category-subtotal"><td colspan="5">${activeTab} 合計（${filtered.length}件）</td><td class="amount-cell">${formatAmount(subtotal)}</td><td></td></tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function renderRow(e) {
+  const img = e.photo
+    ? `<img class="receipt-thumb" src="${e.photo}" onclick="viewImage('${e.id}')">`
+    : `<div class="no-image">-</div>`;
+  return `<tr><td>${img}</td><td class="date-cell">${e.date}</td><td>${e.category}</td><td>${escapeHtml(e.store || '-')}</td><td>${escapeHtml(e.memo || '-')}</td><td class="amount-cell">${formatAmount(e.amount)}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="editExpense('${e.id}')">編集</button> <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">削除</button></td></tr>`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function render() { initYearSelector(); renderSummary(); renderChart(); renderTabs(); renderTable(); }
+
+// ==========================================
+// Modal operations
+// ==========================================
+function resetDetectedLabels() {
+  ['dateDetected','storeDetected','amountDetected','categoryDetected'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.getElementById('autoCategoryBadge').style.display = 'none';
+  document.getElementById('ocrStatus').className = 'ocr-status';
+}
+
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = '経費を追加';
+  document.getElementById('editId').value = '';
+  document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('inputCategory').value = '仕入高';
+  document.getElementById('inputStore').value = '';
+  document.getElementById('inputAmount').value = '';
+  document.getElementById('inputMemo').value = '';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoPlaceholder').style.display = 'block';
+  document.getElementById('photoInput').value = '';
+  currentPhotoData = null;
+  resetDetectedLabels();
+  document.getElementById('addModal').classList.add('active');
+}
+
+function closeAddModal() { document.getElementById('addModal').classList.remove('active'); }
+
+function saveExpense() {
+  const date = document.getElementById('inputDate').value;
+  const category = document.getElementById('inputCategory').value;
+  const amount = document.getElementById('inputAmount').value;
+  const store = document.getElementById('inputStore').value;
+  const memo = document.getElementById('inputMemo').value;
+  if (!date || !amount) { alert('日付と金額は必須です。'); return; }
+  const editId = document.getElementById('editId').value;
+  if (editId) {
+    const idx = expenses.findIndex(e => e.id === editId);
+    if (idx >= 0) {
+      expenses[idx] = { ...expenses[idx], date, category, amount: Number(amount), store, memo };
+      if (currentPhotoData) expenses[idx].photo = currentPhotoData;
+    }
+  } else {
+    expenses.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date, category, amount: Number(amount), store, memo,
+      photo: currentPhotoData, createdAt: new Date().toISOString()
+    });
+  }
+  saveData(); closeAddModal(); render();
+}
+
+function editExpense(id) {
+  const e = expenses.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('modalTitle').textContent = '経費を編集';
+  document.getElementById('editId').value = id;
+  document.getElementById('inputDate').value = e.date;
+  document.getElementById('inputCategory').value = e.category;
+  document.getElementById('inputStore').value = e.store || '';
+  document.getElementById('inputAmount').value = e.amount;
+  document.getElementById('inputMemo').value = e.memo || '';
+  resetDetectedLabels();
+  if (e.photo) {
+    document.getElementById('photoPreview').src = e.photo;
+    document.getElementById('photoPreview').style.display = 'block';
+    document.getElementById('photoPlaceholder').style.display = 'none';
+    currentPhotoData = e.photo;
+  } else {
+    document.getElementById('photoPreview').style.display = 'none';
+    document.getElementById('photoPlaceholder').style.display = 'block';
+    currentPhotoData = null;
+  }
+  document.getElementById('addModal').classList.add('active');
+}
+
+function deleteExpense(id) {
+  if (!confirm('この経費データを削除しますか？')) return;
+  expenses = expenses.filter(e => e.id !== id);
+  saveData(); render();
+}
+
+function viewImage(id) {
+  const e = expenses.find(x => x.id === id);
+  if (!e || !e.photo) return;
+  document.getElementById('viewerImage').src = e.photo;
+  document.getElementById('imageViewer').classList.add('active');
+}
+
+function saveData() {
+  try { localStorage.setItem('expenses', JSON.stringify(expenses)); }
+  catch (e) { alert('保存容量の上限に達しました。古い写真データを削除してください。'); }
+}
+
+// ==========================================
+// Store Mapping Modal
+// ==========================================
+function openMappingModal() {
+  renderMappingList();
+  document.getElementById('mappingModal').classList.add('active');
+}
+
+function closeMappingModal() { document.getElementById('mappingModal').classList.remove('active'); }
+
+function renderMappingList() {
+  const list = document.getElementById('mappingList');
+  list.innerHTML = storeMappings.map((m, i) => `
+    <div class="mapping-item">
+      <input type="text" value="${escapeHtml(m.keyword)}" placeholder="キーワード" data-idx="${i}" data-field="keyword">
+      <span>→</span>
+      <select data-idx="${i}" data-field="category">
+        ${ETAX_CATEGORIES.map(c => `<option value="${c}" ${c === m.category ? 'selected' : ''}>${c}</option>`).join('')}
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="removeMappingRow(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function addMappingRow() {
+  storeMappings.push({ keyword: '', category: '仕入高' });
+  renderMappingList();
+  // Scroll to bottom
+  const list = document.getElementById('mappingList');
+  list.scrollTop = list.scrollHeight;
+}
+
+function removeMappingRow(idx) {
+  storeMappings.splice(idx, 1);
+  renderMappingList();
+}
+
+function saveMappings() {
+  const items = document.querySelectorAll('.mapping-item');
+  storeMappings = [];
+  items.forEach(item => {
+    const kw = item.querySelector('input').value.trim();
+    const cat = item.querySelector('select').value;
+    if (kw) storeMappings.push({ keyword: kw, category: cat });
+  });
+  localStorage.setItem('storeMappings', JSON.stringify(storeMappings));
+  closeMappingModal();
+}
+
+// ==========================================
+// Excel Export (SheetJS)
+// ==========================================
+function exportExcel() {
+  const year = getSelectedYear();
+  const yearExpenses = expenses
+    .filter(e => new Date(e.date).getFullYear() === year)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  if (yearExpenses.length === 0) { alert('エクスポートするデータがありません。'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // --- Sheet 1: 経費明細 ---
+  const detailData = [['日付', '勘定科目', '取引先', '金額', '内容']];
+  yearExpenses.forEach(e => {
+    detailData.push([e.date, e.category, e.store || '', e.amount, e.memo || '']);
+  });
+  // Grand total row
+  const grandTotal = yearExpenses.reduce((s, e) => s + Number(e.amount), 0);
+  detailData.push([]);
+  detailData.push(['', '', '合計', grandTotal, '']);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(detailData);
+  // Column widths
+  ws1['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 30 }];
+  XLSX.utils.book_append_sheet(wb, ws1, '経費明細');
+
+  // --- Sheet 2: 勘定科目別合計 ---
+  const summaryData = [['勘定科目', '件数', '合計金額']];
+  const catTotals = {};
+  const catCounts = {};
+  yearExpenses.forEach(e => {
+    catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount);
+    catCounts[e.category] = (catCounts[e.category] || 0) + 1;
+  });
+
+  ETAX_CATEGORIES.forEach(cat => {
+    summaryData.push([cat, catCounts[cat] || 0, catTotals[cat] || 0]);
+  });
+  summaryData.push([]);
+  summaryData.push(['経費合計', yearExpenses.length, grandTotal]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
+  ws2['!cols'] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, ws2, '勘定科目別合計');
+
+  // --- Sheet 3: 月別集計 ---
+  const monthlyData = [['月']];
+  // Header: months
+  const usedCats = ETAX_CATEGORIES.filter(c => catTotals[c]);
+  monthlyData[0].push(...usedCats, '月合計');
+
+  const monthlyByCat = {};
+  yearExpenses.forEach(e => {
+    const m = new Date(e.date).getMonth();
+    const key = `${m}_${e.category}`;
+    monthlyByCat[key] = (monthlyByCat[key] || 0) + Number(e.amount);
+  });
+
+  for (let m = 0; m < 12; m++) {
+    const row = [`${m + 1}月`];
+    let monthTotal = 0;
+    usedCats.forEach(cat => {
+      const val = monthlyByCat[`${m}_${cat}`] || 0;
+      row.push(val);
+      monthTotal += val;
+    });
+    row.push(monthTotal);
+    monthlyData.push(row);
+  }
+
+  // Annual total row
+  const annualRow = ['年間合計'];
+  usedCats.forEach(cat => annualRow.push(catTotals[cat] || 0));
+  annualRow.push(grandTotal);
+  monthlyData.push([]);
+  monthlyData.push(annualRow);
+
+  const ws3 = XLSX.utils.aoa_to_sheet(monthlyData);
+  ws3['!cols'] = [{ wch: 8 }, ...usedCats.map(() => ({ wch: 14 })), { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws3, '月別集計');
+
+  // Download
+  XLSX.writeFile(wb, `経費管理_${year}年.xlsx`);
+}
+
+// ==========================================
+// Drag & drop
+// ==========================================
+const uploadArea = document.getElementById('photoUpload');
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.style.borderColor = 'var(--primary)'; });
+uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = 'var(--border)'; });
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault(); uploadArea.style.borderColor = 'var(--border)';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    document.getElementById('photoInput').files = e.dataTransfer.files;
+    handlePhoto({ target: { files: [file] } });
+  }
+});
+
+document.getElementById('addModal').addEventListener('click', function(e) { if (e.target === this) closeAddModal(); });
+document.getElementById('mappingModal').addEventListener('click', function(e) { if (e.target === this) closeMappingModal(); });
+
+// Init
+render();
+</script>
+</body>
+</html>
