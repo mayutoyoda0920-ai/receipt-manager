@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ignis経費">
+<meta name="theme-color" content="#423e3e">
+<link rel="manifest" href="manifest.json">
 <title>ignis 経費管理</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500;700&family=Shippori+Mincho:wght@400;600&display=swap" rel="stylesheet">
@@ -23,7 +28,6 @@
     --accent-bg: #faf3e8;
     --accent-dark: #a06e2e;
     --danger: #b85450;
-    --danger-light: #d4706c;
     --danger-bg: #fdf0ef;
     --success: #6b8f5e;
     --success-bg: #f0f5ed;
@@ -38,8 +42,6 @@
     background: var(--bg); color: var(--text); line-height: 1.8;
     -webkit-font-smoothing: antialiased;
   }
-
-  /* ===== Header ===== */
   header {
     background: var(--bg); padding: 20px 32px;
     display: flex; align-items: center; justify-content: space-between;
@@ -51,35 +53,34 @@
     color: var(--text); letter-spacing: 0.08em;
   }
   .logo span { color: var(--accent); }
-  .header-actions { display: flex; gap: 10px; }
-
-  /* ===== Buttons ===== */
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn {
     padding: 9px 20px; border: none; border-radius: 4px; cursor: pointer;
     font-size: 13px; font-weight: 500; transition: all 0.25s ease;
     display: inline-flex; align-items: center; gap: 6px;
     font-family: 'Zen Kaku Gothic Antique', sans-serif; letter-spacing: 0.04em;
   }
-  .btn-primary {
-    background: var(--accent); color: white;
-  }
+  .btn-primary { background: var(--accent); color: white; }
   .btn-primary:hover { background: var(--accent-dark); }
-  .btn-secondary {
-    background: transparent; color: var(--text);
-    border: 1px solid var(--border);
-  }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
   .btn-secondary:hover { background: var(--card-hover); border-color: var(--text-muted); }
   .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
   .btn-danger:hover { background: var(--danger-bg); }
   .btn-sm { padding: 5px 12px; font-size: 11px; }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
   .container { max-width: 1100px; margin: 0 auto; padding: 32px 28px; }
 
-  /* ===== Year Selector ===== */
-  .year-selector {
-    display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+  /* Save indicator */
+  .save-indicator {
+    position: fixed; bottom: 20px; right: 20px; z-index: 500;
+    background: var(--text); color: white; padding: 10px 18px;
+    border-radius: 6px; font-size: 13px; opacity: 0;
+    transition: opacity 0.3s; pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   }
+  .save-indicator.show { opacity: 1; }
+
+  .year-selector { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
   .year-selector label {
     font-family: 'Shippori Mincho', serif; font-size: 14px;
     color: var(--text-light); letter-spacing: 0.06em;
@@ -92,8 +93,6 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8480' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
   }
-
-  /* ===== Summary ===== */
   .summary-grid {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 14px; margin-bottom: 32px;
@@ -110,13 +109,10 @@
   }
   .summary-card .amount { font-size: 20px; font-weight: 700; color: var(--text); }
   .summary-card.total {
-    background: var(--text); color: white; grid-column: 1 / -1;
-    border-color: var(--text);
+    background: var(--text); color: white; grid-column: 1 / -1; border-color: var(--text);
   }
   .summary-card.total .label { color: rgba(255,255,255,0.6); }
   .summary-card.total .amount { color: white; font-size: 28px; letter-spacing: 0.02em; }
-
-  /* ===== Tabs ===== */
   .tabs {
     display: flex; gap: 0; margin-bottom: 24px;
     border-bottom: 1px solid var(--border); overflow-x: auto; flex-wrap: nowrap;
@@ -124,172 +120,88 @@
   .tab {
     padding: 12px 18px; cursor: pointer; font-size: 13px; font-weight: 400;
     border-bottom: 2px solid transparent; margin-bottom: -1px;
-    transition: all 0.25s; white-space: nowrap; color: var(--text-muted);
-    letter-spacing: 0.04em;
+    transition: all 0.25s; white-space: nowrap; color: var(--text-muted); letter-spacing: 0.04em;
   }
   .tab:hover { color: var(--text); }
   .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
-
-  /* ===== Table ===== */
   .table-wrapper {
     background: var(--card); border-radius: 8px;
     box-shadow: var(--shadow); overflow-x: auto; margin-bottom: 32px;
     border: 1px solid var(--border-light);
   }
   table { width: 100%; border-collapse: collapse; }
-  th, td {
-    padding: 12px 16px; text-align: left;
-    border-bottom: 1px solid var(--border-light); font-size: 13px;
-  }
-  th {
-    background: var(--bg); font-weight: 500; color: var(--text-muted);
-    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
-  }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-light); font-size: 13px; }
+  th { background: var(--bg); font-weight: 500; color: var(--text-muted); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
   tr:hover { background: var(--card-hover); }
   .amount-cell { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .date-cell { white-space: nowrap; color: var(--text-light); }
-  .receipt-thumb {
-    width: 36px; height: 36px; border-radius: 4px; object-fit: cover;
-    cursor: pointer; border: 1px solid var(--border-light);
-    transition: opacity 0.2s;
-  }
+  .receipt-thumb { width: 36px; height: 36px; border-radius: 4px; object-fit: cover; cursor: pointer; border: 1px solid var(--border-light); transition: opacity 0.2s; }
   .receipt-thumb:hover { opacity: 0.8; }
-  .no-image {
-    width: 36px; height: 36px; border-radius: 4px; background: var(--border-light);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 14px; color: var(--text-muted);
-  }
-  .category-subtotal {
-    font-weight: 600; background: var(--accent-bg); color: var(--accent-dark);
-  }
-
-  /* ===== Chart ===== */
-  .chart-container {
-    background: var(--card); border-radius: 8px; padding: 24px;
-    box-shadow: var(--shadow); margin-bottom: 32px;
-    border: 1px solid var(--border-light);
-  }
-  .chart-container h3 {
-    font-family: 'Shippori Mincho', serif; font-size: 15px;
-    margin-bottom: 20px; font-weight: 400; color: var(--text-light);
-    letter-spacing: 0.08em;
-  }
+  .no-image { width: 36px; height: 36px; border-radius: 4px; background: var(--border-light); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); }
+  .category-subtotal { font-weight: 600; background: var(--accent-bg); color: var(--accent-dark); }
+  .chart-container { background: var(--card); border-radius: 8px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 32px; border: 1px solid var(--border-light); }
+  .chart-container h3 { font-family: 'Shippori Mincho', serif; font-size: 15px; margin-bottom: 20px; font-weight: 400; color: var(--text-light); letter-spacing: 0.08em; }
   .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 20px; }
   .bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
-  .bar {
-    width: 100%; max-width: 40px; background: var(--accent);
-    border-radius: 3px 3px 0 0; transition: height 0.4s ease; min-height: 2px;
-    opacity: 0.7;
-  }
+  .bar { width: 100%; max-width: 40px; background: var(--accent); border-radius: 3px 3px 0 0; transition: height 0.4s ease; min-height: 2px; opacity: 0.7; }
   .bar-item:hover .bar { opacity: 1; }
   .bar-label { font-size: 10px; color: var(--text-muted); margin-top: 8px; letter-spacing: 0.04em; }
   .bar-value { font-size: 10px; font-weight: 500; margin-bottom: 4px; white-space: nowrap; color: var(--text-light); }
-
-  /* ===== Modal ===== */
-  .modal-overlay {
-    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(66,62,62,0.3); z-index: 200;
-    align-items: center; justify-content: center;
-    backdrop-filter: blur(4px);
-  }
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(66,62,62,0.3); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
   .modal-overlay.active { display: flex; }
-  .modal {
-    background: var(--card); border-radius: 10px; padding: 28px;
-    max-width: 540px; width: 92%; max-height: 90vh; overflow-y: auto;
-    box-shadow: 0 12px 40px rgba(66,62,62,0.15);
-  }
-  .modal h2 {
-    font-family: 'Shippori Mincho', serif; font-size: 18px; margin-bottom: 24px;
-    color: var(--text); font-weight: 600; letter-spacing: 0.06em;
-  }
+  .modal { background: var(--card); border-radius: 10px; padding: 28px; max-width: 540px; width: 92%; max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(66,62,62,0.15); }
+  .modal h2 { font-family: 'Shippori Mincho', serif; font-size: 18px; margin-bottom: 24px; color: var(--text); font-weight: 600; letter-spacing: 0.06em; }
   .form-group { margin-bottom: 16px; }
-  .form-group label {
-    display: block; font-size: 12px; font-weight: 500;
-    color: var(--text-light); margin-bottom: 6px; letter-spacing: 0.06em;
-  }
-  .form-group input, .form-group select, .form-group textarea {
-    width: 100%; padding: 10px 14px; border: 1px solid var(--border);
-    border-radius: 4px; font-size: 14px; font-family: inherit;
-    color: var(--text); background: var(--card);
-    transition: border-color 0.2s;
-  }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-light); margin-bottom: 6px; letter-spacing: 0.06em; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--card); transition: border-color 0.2s; }
   .form-group textarea { resize: vertical; min-height: 50px; }
-  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-    outline: none; border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(196,134,60,0.08);
-  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(196,134,60,0.08); }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-
-  .photo-upload-area {
-    border: 1.5px dashed var(--border); border-radius: 8px; padding: 20px;
-    text-align: center; cursor: pointer; transition: all 0.25s; position: relative;
-    background: var(--bg);
-  }
+  .photo-upload-area { border: 1.5px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.25s; position: relative; background: var(--bg); }
   .photo-upload-area:hover { border-color: var(--accent); background: var(--accent-bg); }
   .photo-upload-area input { display: none; }
   .photo-preview { max-width: 100%; max-height: 180px; border-radius: 6px; margin-top: 8px; }
-
-  /* ===== OCR Status ===== */
-  .ocr-status {
-    background: var(--info-bg); border: 1px solid #c8d9e3; border-radius: 6px;
-    padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: var(--info);
-    display: none; align-items: center; gap: 8px;
-  }
+  .ocr-status { background: var(--info-bg); border: 1px solid #c8d9e3; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: var(--info); display: none; align-items: center; gap: 8px; }
   .ocr-status.active { display: flex; }
   .ocr-status.success { background: var(--success-bg); border-color: #c3dab9; color: var(--success); }
   .ocr-status.error { background: var(--danger-bg); border-color: #e8c4c3; color: var(--danger); }
-  .spinner {
-    width: 14px; height: 14px; border: 2px solid #c8d9e3; border-top-color: var(--info);
-    border-radius: 50%; animation: spin 0.8s linear infinite;
-  }
+  .spinner { width: 14px; height: 14px; border: 2px solid #c8d9e3; border-top-color: var(--info); border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-
   .auto-detected { font-size: 11px; color: var(--accent); margin-top: 3px; font-style: italic; }
-
-  .mapping-badge {
-    display: inline-block; background: var(--accent-bg); color: var(--accent-dark);
-    padding: 2px 8px; border-radius: 3px; font-size: 10px; margin-left: 6px;
-    letter-spacing: 0.04em;
-  }
-
-  /* ===== Image viewer ===== */
-  .image-viewer {
-    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(66,62,62,0.9); z-index: 300;
-    align-items: center; justify-content: center; cursor: pointer;
-  }
+  .mapping-badge { display: inline-block; background: var(--accent-bg); color: var(--accent-dark); padding: 2px 8px; border-radius: 3px; font-size: 10px; margin-left: 6px; letter-spacing: 0.04em; }
+  .image-viewer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(66,62,62,0.9); z-index: 300; align-items: center; justify-content: center; cursor: pointer; }
   .image-viewer.active { display: flex; }
   .image-viewer img { max-width: 90%; max-height: 90vh; border-radius: 6px; }
-
   .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
   .empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
   .empty-state p { font-size: 14px; line-height: 2; }
-
   .mapping-list { max-height: 400px; overflow-y: auto; }
-  .mapping-item {
-    display: flex; align-items: center; gap: 8px; padding: 10px 0;
-    border-bottom: 1px solid var(--border-light);
-  }
+  .mapping-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border-light); }
   .mapping-item input { flex: 1; }
   .mapping-item select { flex: 1; }
+  footer { text-align: center; padding: 24px; color: var(--text-muted); font-size: 11px; letter-spacing: 0.1em; border-top: 1px solid var(--border-light); margin-top: 40px; }
 
-  /* ===== Footer ===== */
-  footer {
-    text-align: center; padding: 24px; color: var(--text-muted);
-    font-size: 11px; letter-spacing: 0.1em; border-top: 1px solid var(--border-light);
-    margin-top: 40px;
+  /* Backup info bar */
+  .backup-bar {
+    background: var(--success-bg); border: 1px solid #c3dab9; border-radius: 8px;
+    padding: 12px 18px; margin-bottom: 24px; display: flex;
+    align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 12px; color: var(--success);
   }
+  .backup-bar .backup-info { display: flex; align-items: center; gap: 8px; }
+  .backup-bar .backup-actions { display: flex; gap: 8px; }
 
   @media (max-width: 768px) {
-    header { padding: 16px 20px; }
+    header { padding: 14px 16px; flex-wrap: wrap; gap: 10px; }
     .logo { font-size: 18px; }
+    .header-actions { width: 100%; justify-content: flex-end; }
     .container { padding: 20px 16px; }
     .summary-grid { grid-template-columns: repeat(2, 1fr); }
     .form-row { grid-template-columns: 1fr; }
     th, td { padding: 8px 10px; font-size: 12px; }
-    .header-actions { gap: 6px; }
-    .btn { padding: 7px 14px; font-size: 12px; }
+    .btn { padding: 7px 12px; font-size: 12px; }
+    .backup-bar { flex-direction: column; align-items: flex-start; }
   }
 </style>
 </head>
@@ -305,20 +217,29 @@
 </header>
 
 <div class="container">
+  <!-- Backup bar -->
+  <div class="backup-bar" id="backupBar">
+    <div class="backup-info">
+      <span id="dataCount">0件のデータを保存中</span>
+      <span id="lastSaved"></span>
+    </div>
+    <div class="backup-actions">
+      <button class="btn btn-secondary btn-sm" onclick="exportBackup()">バックアップ保存</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">復元</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+    </div>
+  </div>
+
   <div class="year-selector">
     <label>対象年度</label>
     <select id="yearSelect" onchange="render()"></select>
   </div>
-
   <div class="summary-grid" id="summaryGrid"></div>
-
   <div class="chart-container">
     <h3>月別経費推移</h3>
     <div class="bar-chart" id="barChart"></div>
   </div>
-
   <div class="tabs" id="tabs"></div>
-
   <div class="table-wrapper">
     <table id="expenseTable">
       <thead id="tableHead"></thead>
@@ -331,14 +252,15 @@
   </div>
 </div>
 
-<footer>ignis 経費管理</footer>
+<footer>ignis 経費管理 &mdash; データはこの端末に自動保存されます</footer>
+
+<div class="save-indicator" id="saveIndicator">保存しました</div>
 
 <!-- Add/Edit Modal -->
 <div class="modal-overlay" id="addModal">
   <div class="modal">
     <h2 id="modalTitle">経費を追加</h2>
     <input type="hidden" id="editId">
-
     <div class="form-group">
       <label>レシート写真（自動読取）</label>
       <div class="photo-upload-area" id="photoUpload" onclick="document.getElementById('photoInput').click()">
@@ -350,12 +272,10 @@
         <img id="photoPreview" class="photo-preview" style="display:none;">
       </div>
     </div>
-
     <div class="ocr-status" id="ocrStatus">
       <div class="spinner" id="ocrSpinner"></div>
       <span id="ocrMessage">レシートを読み取り中...</span>
     </div>
-
     <div class="form-row">
       <div class="form-group">
         <label>日付 *</label>
@@ -368,24 +288,20 @@
         <div class="auto-detected" id="amountDetected" style="display:none;"></div>
       </div>
     </div>
-
     <div class="form-group">
       <label>店舗・取引先</label>
       <input type="text" id="inputStore" placeholder="例: 業務スーパー" oninput="autoDetectCategory()">
       <div class="auto-detected" id="storeDetected" style="display:none;"></div>
     </div>
-
     <div class="form-group">
       <label>勘定科目（eTax） * <span class="mapping-badge" id="autoCategoryBadge" style="display:none;">自動判定</span></label>
       <select id="inputCategory"></select>
       <div class="auto-detected" id="categoryDetected" style="display:none;"></div>
     </div>
-
     <div class="form-group">
       <label>内容・メモ</label>
       <textarea id="inputMemo" placeholder="例: 野菜類まとめ買い"></textarea>
     </div>
-
     <div class="form-actions">
       <button class="btn btn-secondary" onclick="closeAddModal()">キャンセル</button>
       <button class="btn btn-primary" onclick="saveExpense()">保存</button>
@@ -398,8 +314,7 @@
   <div class="modal" style="max-width:600px;">
     <h2>店舗 → 勘定科目 マッピング設定</h2>
     <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.8;">
-      店名のキーワードを登録すると、入力時に勘定科目を自動判定します。<br>
-      レシートの店名に含まれるキーワードを設定してください。
+      店名のキーワードを登録すると、入力時に勘定科目を自動判定します。
     </p>
     <div class="mapping-list" id="mappingList"></div>
     <div style="margin-top:14px;">
@@ -418,6 +333,74 @@
 </div>
 
 <script>
+// ============================================================
+// IndexedDB - 永続データストレージ
+// ブラウザを閉じても、タブを閉じても、データは消えません
+// ============================================================
+const DB_NAME = 'ignis_expense_db';
+const DB_VERSION = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('expenses')) {
+        db.createObjectStore('expenses', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('settings')) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbPut(storeName, data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.put(data);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbDelete(storeName, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbClear(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ============================================================
+// Constants
+// ============================================================
 const ETAX_CATEGORIES = [
   '仕入高','租税公課','荷造運賃','水道光熱費','旅費交通費','通信費',
   '広告宣伝費','接待交際費','損害保険料','修繕費','消耗品費','減価償却費',
@@ -511,180 +494,195 @@ const DEFAULT_MAPPINGS = [
   { keyword: '市税', category: '租税公課' },
 ];
 
-let expenses = JSON.parse(localStorage.getItem('expenses') || '[]');
-let storeMappings = JSON.parse(localStorage.getItem('storeMappings') || 'null') || DEFAULT_MAPPINGS;
+// ============================================================
+// State (loaded from IndexedDB on init)
+// ============================================================
+let expenses = [];
+let storeMappings = DEFAULT_MAPPINGS;
 let activeTab = 'all';
 let currentPhotoData = null;
 
-if (!localStorage.getItem('storeMappings')) {
-  localStorage.setItem('storeMappings', JSON.stringify(DEFAULT_MAPPINGS));
+// ============================================================
+// Init
+// ============================================================
+async function init() {
+  await openDB();
+
+  // Migrate from localStorage if exists (one-time)
+  const lsExpenses = localStorage.getItem('expenses');
+  if (lsExpenses) {
+    const old = JSON.parse(lsExpenses);
+    for (const e of old) { await dbPut('expenses', e); }
+    localStorage.removeItem('expenses');
+  }
+  const lsMappings = localStorage.getItem('storeMappings');
+  if (lsMappings) {
+    await dbPut('settings', { key: 'storeMappings', value: JSON.parse(lsMappings) });
+    localStorage.removeItem('storeMappings');
+  }
+
+  // Load data
+  expenses = await dbGetAll('expenses');
+  const mappingsRow = await dbGetAll('settings');
+  const found = mappingsRow.find(r => r.key === 'storeMappings');
+  if (found) { storeMappings = found.value; }
+  else { await dbPut('settings', { key: 'storeMappings', value: DEFAULT_MAPPINGS }); }
+
+  populateCategorySelect();
+  render();
+  updateBackupBar();
 }
 
 function populateCategorySelect() {
   const sel = document.getElementById('inputCategory');
   sel.innerHTML = ETAX_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
 }
-populateCategorySelect();
 
-// ===== OCR =====
+// ============================================================
+// Save indicator
+// ============================================================
+function showSaveIndicator(msg) {
+  const el = document.getElementById('saveIndicator');
+  el.textContent = msg || '保存しました';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function updateBackupBar() {
+  document.getElementById('dataCount').textContent = `${expenses.length}件のデータを保存中`;
+  const lastSavedEl = document.getElementById('lastSaved');
+  if (expenses.length > 0) {
+    const latest = expenses.reduce((a, b) =>
+      (a.createdAt || '') > (b.createdAt || '') ? a : b
+    );
+    if (latest.createdAt) {
+      const d = new Date(latest.createdAt);
+      lastSavedEl.textContent = `（最終更新: ${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}）`;
+    }
+  }
+}
+
+// ============================================================
+// Backup / Restore
+// ============================================================
+async function exportBackup() {
+  const data = {
+    version: 2,
+    exportDate: new Date().toISOString(),
+    expenses: expenses,
+    storeMappings: storeMappings
+  };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ignis_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showSaveIndicator('バックアップを保存しました');
+}
+
+async function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+
+    if (!data.expenses || !Array.isArray(data.expenses)) {
+      alert('無効なバックアップファイルです。'); return;
+    }
+
+    if (!confirm(`${data.expenses.length}件のデータを復元します。\n現在のデータは上書きされます。よろしいですか？`)) return;
+
+    await dbClear('expenses');
+    for (const e of data.expenses) { await dbPut('expenses', e); }
+    if (data.storeMappings) {
+      storeMappings = data.storeMappings;
+      await dbPut('settings', { key: 'storeMappings', value: storeMappings });
+    }
+    expenses = await dbGetAll('expenses');
+    render();
+    updateBackupBar();
+    showSaveIndicator('データを復元しました');
+  } catch (err) {
+    alert('ファイルの読み込みに失敗しました。');
+  }
+  event.target.value = '';
+}
+
+// ============================================================
+// OCR
+// ============================================================
 async function runOCR(imageData) {
   const status = document.getElementById('ocrStatus');
   const msg = document.getElementById('ocrMessage');
   const spinner = document.getElementById('ocrSpinner');
-  status.className = 'ocr-status active';
-  spinner.style.display = 'block';
+  status.className = 'ocr-status active'; spinner.style.display = 'block';
   msg.textContent = 'レシートを読み取り中...';
   try {
     const result = await Tesseract.recognize(imageData, 'jpn+eng', {
-      logger: m => {
-        if (m.status === 'recognizing text') {
-          msg.textContent = `読み取り中... ${Math.round((m.progress||0)*100)}%`;
-        }
-      }
+      logger: m => { if (m.status === 'recognizing text') msg.textContent = `読み取り中... ${Math.round((m.progress||0)*100)}%`; }
     });
-    const text = result.data.text;
-    const parsed = parseReceipt(text);
-    status.className = 'ocr-status active success';
-    spinner.style.display = 'none';
-    const detections = [];
-    if (parsed.date) detections.push('日付');
-    if (parsed.store) detections.push('店名');
-    if (parsed.amount) detections.push('金額');
-    msg.textContent = detections.length > 0
-      ? `自動認識: ${detections.join('・')} を検出しました`
-      : '自動入力できる項目がありませんでした';
-    if (!detections.length) status.className = 'ocr-status active error';
-    if (parsed.date) {
-      document.getElementById('inputDate').value = parsed.date;
-      document.getElementById('dateDetected').textContent = `自動検出: ${parsed.date}`;
-      document.getElementById('dateDetected').style.display = 'block';
-    }
-    if (parsed.store) {
-      document.getElementById('inputStore').value = parsed.store;
-      document.getElementById('storeDetected').textContent = `自動検出: ${parsed.store}`;
-      document.getElementById('storeDetected').style.display = 'block';
-      autoDetectCategory();
-    }
-    if (parsed.amount) {
-      document.getElementById('inputAmount').value = parsed.amount;
-      document.getElementById('amountDetected').textContent = `自動検出: ¥${Number(parsed.amount).toLocaleString()}`;
-      document.getElementById('amountDetected').style.display = 'block';
-    }
-  } catch (err) {
-    status.className = 'ocr-status active error';
-    spinner.style.display = 'none';
-    msg.textContent = '読み取りに失敗しました。手動で入力してください。';
-  }
+    const parsed = parseReceipt(result.data.text);
+    status.className = 'ocr-status active success'; spinner.style.display = 'none';
+    const det = [];
+    if (parsed.date) det.push('日付'); if (parsed.store) det.push('店名'); if (parsed.amount) det.push('金額');
+    msg.textContent = det.length > 0 ? `自動認識: ${det.join('・')} を検出` : '自動入力できる項目がありませんでした';
+    if (!det.length) status.className = 'ocr-status active error';
+    if (parsed.date) { document.getElementById('inputDate').value = parsed.date; document.getElementById('dateDetected').textContent = `自動検出: ${parsed.date}`; document.getElementById('dateDetected').style.display = 'block'; }
+    if (parsed.store) { document.getElementById('inputStore').value = parsed.store; document.getElementById('storeDetected').textContent = `自動検出: ${parsed.store}`; document.getElementById('storeDetected').style.display = 'block'; autoDetectCategory(); }
+    if (parsed.amount) { document.getElementById('inputAmount').value = parsed.amount; document.getElementById('amountDetected').textContent = `自動検出: ¥${Number(parsed.amount).toLocaleString()}`; document.getElementById('amountDetected').style.display = 'block'; }
+  } catch (err) { status.className = 'ocr-status active error'; spinner.style.display = 'none'; msg.textContent = '読み取りに失敗しました。'; }
 }
 
 function parseReceipt(text) {
   const result = { date: null, store: null, amount: null };
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  const datePatterns = [
-    /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/,
-    /(\d{4})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})/,
-    /令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/,
-    /[RＲ]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})/,
-  ];
   for (const line of lines) {
     if (result.date) break;
-    let m = line.match(datePatterns[0]) || line.match(datePatterns[1]);
-    if (m) {
-      const y = parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
-      if (y >= 2000 && y <= 2099 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        continue;
-      }
-    }
-    m = line.match(datePatterns[2]);
-    if (m) {
-      const y = 2018 + parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
-      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        continue;
-      }
-    }
-    m = line.match(datePatterns[3]);
-    if (m) {
-      const y = 2018 + parseInt(m[1]), mo = parseInt(m[2]), d = parseInt(m[3]);
-      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-        result.date = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-      }
-    }
+    let m = line.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/) || line.match(/(\d{4})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})/);
+    if (m) { const y=parseInt(m[1]),mo=parseInt(m[2]),d=parseInt(m[3]); if(y>=2000&&y<=2099&&mo>=1&&mo<=12&&d>=1&&d<=31){result.date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;continue;} }
+    m = line.match(/令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+    if (m) { const y=2018+parseInt(m[1]),mo=parseInt(m[2]),d=parseInt(m[3]); if(mo>=1&&mo<=12&&d>=1&&d<=31){result.date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;continue;} }
+    m = line.match(/[RＲ]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})\s*[\.\/\-]\s*(\d{1,2})/);
+    if (m) { const y=2018+parseInt(m[1]),mo=parseInt(m[2]),d=parseInt(m[3]); if(mo>=1&&mo<=12&&d>=1&&d<=31) result.date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
   }
-  const skipRegex = /レシート|領収書|領収証|御中|様|TEL|tel|電話|登録番号|インボイス|適格|\d{2,4}[\/\-]|合計|小計|税|¥|円/i;
+  const skip = /レシート|領収書|領収証|御中|様|TEL|tel|電話|登録番号|インボイス|適格|\d{2,4}[\/\-]|合計|小計|税|¥|円/i;
   for (let i = 0; i < Math.min(lines.length, 5); i++) {
-    const line = lines[i].replace(/[\s　]+/g, ' ').trim();
-    if (line.length < 2 || line.length > 30) continue;
-    if (/^\d+$/.test(line)) continue;
-    if (skipRegex.test(line)) continue;
-    result.store = line;
-    break;
+    const l = lines[i].replace(/[\s　]+/g,' ').trim();
+    if (l.length<2||l.length>30||/^\d+$/.test(l)||skip.test(l)) continue;
+    result.store = l; break;
   }
-  const amountPatterns = [
-    /(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*[¥￥]?\s*([0-9,]+)/,
-    /(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*(\d[\d,]*)\s*円?/,
-    /[¥￥]\s*([0-9,]{3,})/,
-  ];
-  const reversedLines = [...lines].reverse();
-  for (const line of reversedLines) {
-    if (result.amount) break;
-    for (const pat of amountPatterns) {
-      const m = line.match(pat);
-      if (m) {
-        const val = parseInt(m[1].replace(/,/g, ''));
-        if (val > 0 && val < 10000000) { result.amount = val; break; }
-      }
-    }
-  }
-  if (!result.amount) {
-    let maxAmount = 0;
-    for (const line of lines) {
-      const matches = line.match(/([0-9,]{3,})/g);
-      if (matches) {
-        for (const numStr of matches) {
-          const val = parseInt(numStr.replace(/,/g, ''));
-          if (val > maxAmount && val < 10000000) maxAmount = val;
-        }
-      }
-    }
-    if (maxAmount > 0) result.amount = maxAmount;
-  }
+  const amtPats = [/(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*[¥￥]?\s*([0-9,]+)/,/(?:合\s*計|総?\s*合\s*計|お\s*会\s*計|お買い?上げ)\s*(\d[\d,]*)\s*円?/,/[¥￥]\s*([0-9,]{3,})/];
+  for (const line of [...lines].reverse()) { if(result.amount) break; for(const p of amtPats){const m=line.match(p);if(m){const v=parseInt(m[1].replace(/,/g,''));if(v>0&&v<10000000){result.amount=v;break;}}} }
+  if (!result.amount) { let mx=0; for(const l of lines){const ms=l.match(/([0-9,]{3,})/g);if(ms)for(const n of ms){const v=parseInt(n.replace(/,/g,''));if(v>mx&&v<10000000)mx=v;}} if(mx>0)result.amount=mx; }
   return result;
 }
 
 function autoDetectCategory() {
   const store = document.getElementById('inputStore').value.trim();
-  if (!store) {
-    document.getElementById('autoCategoryBadge').style.display = 'none';
-    document.getElementById('categoryDetected').style.display = 'none';
-    return;
-  }
-  const storeLower = store.toLowerCase();
-  for (const mapping of storeMappings) {
-    if (storeLower.includes(mapping.keyword.toLowerCase())) {
-      document.getElementById('inputCategory').value = mapping.category;
+  if (!store) { document.getElementById('autoCategoryBadge').style.display='none'; document.getElementById('categoryDetected').style.display='none'; return; }
+  const sl = store.toLowerCase();
+  for (const m of storeMappings) {
+    if (sl.includes(m.keyword.toLowerCase())) {
+      document.getElementById('inputCategory').value = m.category;
       document.getElementById('autoCategoryBadge').style.display = 'inline-block';
-      document.getElementById('categoryDetected').textContent = `「${mapping.keyword}」→ ${mapping.category}`;
-      document.getElementById('categoryDetected').style.display = 'block';
-      return;
+      document.getElementById('categoryDetected').textContent = `「${m.keyword}」→ ${m.category}`;
+      document.getElementById('categoryDetected').style.display = 'block'; return;
     }
   }
-  document.getElementById('autoCategoryBadge').style.display = 'none';
-  document.getElementById('categoryDetected').style.display = 'none';
+  document.getElementById('autoCategoryBadge').style.display='none';
+  document.getElementById('categoryDetected').style.display='none';
 }
 
 function handlePhoto(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+  const file = event.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
       const canvas = document.createElement('canvas');
-      const maxW = 800;
-      let w = img.width, h = img.height;
-      if (w > maxW) { h = h * maxW / w; w = maxW; }
+      const maxW = 800; let w = img.width, h = img.height;
+      if (w > maxW) { h = h*maxW/w; w = maxW; }
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       currentPhotoData = canvas.toDataURL('image/jpeg', 0.7);
@@ -698,143 +696,103 @@ function handlePhoto(event) {
   reader.readAsDataURL(file);
 }
 
-// ===== Render =====
+// ============================================================
+// Render
+// ============================================================
 function initYearSelector() {
-  const select = document.getElementById('yearSelect');
-  const currentYear = new Date().getFullYear();
-  const years = new Set();
-  expenses.forEach(e => years.add(new Date(e.date).getFullYear()));
-  years.add(currentYear);
-  const sorted = [...years].sort((a, b) => b - a);
-  const prev = select.value;
-  select.innerHTML = sorted.map(y => `<option value="${y}">${y}年</option>`).join('');
-  select.value = prev || currentYear;
+  const sel = document.getElementById('yearSelect');
+  const cy = new Date().getFullYear();
+  const yrs = new Set(); expenses.forEach(e => yrs.add(new Date(e.date).getFullYear())); yrs.add(cy);
+  const prev = sel.value;
+  sel.innerHTML = [...yrs].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}年</option>`).join('');
+  sel.value = prev || cy;
 }
-
 function getSelectedYear() { return parseInt(document.getElementById('yearSelect').value); }
-
 function getFilteredExpenses() {
-  const year = getSelectedYear();
-  let filtered = expenses.filter(e => new Date(e.date).getFullYear() === year);
-  if (activeTab !== 'all') filtered = filtered.filter(e => e.category === activeTab);
-  return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+  const y = getSelectedYear();
+  let f = expenses.filter(e => new Date(e.date).getFullYear() === y);
+  if (activeTab !== 'all') f = f.filter(e => e.category === activeTab);
+  return f.sort((a, b) => new Date(b.date) - new Date(a.date));
 }
-
 function formatAmount(n) { return '¥' + Number(n).toLocaleString(); }
 
 function renderSummary() {
-  const year = getSelectedYear();
-  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
-  const total = yearExpenses.reduce((s, e) => s + Number(e.amount), 0);
-  const categoryTotals = {};
-  yearExpenses.forEach(e => { categoryTotals[e.category] = (categoryTotals[e.category] || 0) + Number(e.amount); });
-  const grid = document.getElementById('summaryGrid');
-  let html = `<div class="summary-card total"><div class="label">${year}年 年間合計</div><div class="amount">${formatAmount(total)}</div></div>`;
-  ETAX_CATEGORIES.forEach(cat => {
-    if (categoryTotals[cat]) {
-      html += `<div class="summary-card"><div class="label">${cat}</div><div class="amount">${formatAmount(categoryTotals[cat])}</div></div>`;
-    }
-  });
-  grid.innerHTML = html;
+  const y = getSelectedYear();
+  const ye = expenses.filter(e => new Date(e.date).getFullYear() === y);
+  const total = ye.reduce((s,e) => s + Number(e.amount), 0);
+  const ct = {}; ye.forEach(e => { ct[e.category] = (ct[e.category]||0) + Number(e.amount); });
+  const g = document.getElementById('summaryGrid');
+  let h = `<div class="summary-card total"><div class="label">${y}年 年間合計</div><div class="amount">${formatAmount(total)}</div></div>`;
+  ETAX_CATEGORIES.forEach(c => { if(ct[c]) h += `<div class="summary-card"><div class="label">${c}</div><div class="amount">${formatAmount(ct[c])}</div></div>`; });
+  g.innerHTML = h;
 }
-
 function renderChart() {
-  const year = getSelectedYear();
-  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
-  const monthly = Array(12).fill(0);
-  yearExpenses.forEach(e => { monthly[new Date(e.date).getMonth()] += Number(e.amount); });
-  const max = Math.max(...monthly, 1);
-  const chart = document.getElementById('barChart');
-  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-  chart.innerHTML = months.map((m, i) => {
-    const pct = (monthly[i] / max) * 100;
-    const val = monthly[i] > 0 ? (monthly[i] >= 10000 ? Math.round(monthly[i]/10000) + '万' : formatAmount(monthly[i])) : '';
-    return `<div class="bar-item"><div class="bar-value">${val}</div><div class="bar" style="height:${Math.max(pct, 1)}%"></div><div class="bar-label">${m}</div></div>`;
+  const y = getSelectedYear();
+  const ye = expenses.filter(e => new Date(e.date).getFullYear() === y);
+  const mo = Array(12).fill(0); ye.forEach(e => { mo[new Date(e.date).getMonth()] += Number(e.amount); });
+  const mx = Math.max(...mo, 1);
+  const ms = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('barChart').innerHTML = ms.map((m,i) => {
+    const p = (mo[i]/mx)*100;
+    const v = mo[i]>0?(mo[i]>=10000?Math.round(mo[i]/10000)+'万':formatAmount(mo[i])):'';
+    return `<div class="bar-item"><div class="bar-value">${v}</div><div class="bar" style="height:${Math.max(p,1)}%"></div><div class="bar-label">${m}</div></div>`;
   }).join('');
 }
-
 function renderTabs() {
-  const year = getSelectedYear();
-  const yearExpenses = expenses.filter(e => new Date(e.date).getFullYear() === year);
-  const cats = new Set(yearExpenses.map(e => e.category));
-  let html = `<div class="tab ${activeTab === 'all' ? 'active' : ''}" onclick="activeTab='all';render()">すべて</div>`;
-  ETAX_CATEGORIES.forEach(c => {
-    if (cats.has(c)) {
-      const escaped = c.replace(/'/g, "\\'");
-      html += `<div class="tab ${activeTab === c ? 'active' : ''}" onclick="activeTab='${escaped}';render()">${c}</div>`;
-    }
-  });
-  document.getElementById('tabs').innerHTML = html;
+  const y = getSelectedYear();
+  const cats = new Set(expenses.filter(e=>new Date(e.date).getFullYear()===y).map(e=>e.category));
+  let h = `<div class="tab ${activeTab==='all'?'active':''}" onclick="activeTab='all';render()">すべて</div>`;
+  ETAX_CATEGORIES.forEach(c => { if(cats.has(c)){ const esc=c.replace(/'/g,"\\'"); h+=`<div class="tab ${activeTab===c?'active':''}" onclick="activeTab='${esc}';render()">${c}</div>`; }});
+  document.getElementById('tabs').innerHTML = h;
 }
-
 function renderTable() {
-  const filtered = getFilteredExpenses();
-  const thead = document.getElementById('tableHead');
-  const tbody = document.getElementById('tableBody');
-  const empty = document.getElementById('emptyState');
-  thead.innerHTML = `<tr><th>写真</th><th>日付</th><th>勘定科目</th><th>取引先</th><th>内容</th><th style="text-align:right">金額</th><th>操作</th></tr>`;
-  if (filtered.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
-  empty.style.display = 'none';
-  let html = '';
+  const f = getFilteredExpenses();
+  document.getElementById('tableHead').innerHTML = `<tr><th>写真</th><th>日付</th><th>勘定科目</th><th>取引先</th><th>内容</th><th style="text-align:right">金額</th><th>操作</th></tr>`;
+  if (f.length === 0) { document.getElementById('tableBody').innerHTML=''; document.getElementById('emptyState').style.display='block'; return; }
+  document.getElementById('emptyState').style.display='none';
+  let h = '';
   if (activeTab === 'all') {
-    const groups = {};
-    filtered.forEach(e => { if (!groups[e.category]) groups[e.category] = []; groups[e.category].push(e); });
-    ETAX_CATEGORIES.forEach(cat => {
-      if (!groups[cat]) return;
-      const catTotal = groups[cat].reduce((s, e) => s + Number(e.amount), 0);
-      html += `<tr class="category-subtotal"><td colspan="5">${cat}（${groups[cat].length}件）</td><td class="amount-cell">${formatAmount(catTotal)}</td><td></td></tr>`;
-      groups[cat].forEach(e => { html += renderRow(e); });
-    });
-    const grandTotal = filtered.reduce((s, e) => s + Number(e.amount), 0);
-    html += `<tr style="background:var(--text);color:white;font-weight:600;"><td colspan="5">経費合計</td><td class="amount-cell">${formatAmount(grandTotal)}</td><td></td></tr>`;
+    const gr = {}; f.forEach(e => { if(!gr[e.category])gr[e.category]=[]; gr[e.category].push(e); });
+    ETAX_CATEGORIES.forEach(cat => { if(!gr[cat])return; const ct=gr[cat].reduce((s,e)=>s+Number(e.amount),0); h+=`<tr class="category-subtotal"><td colspan="5">${cat}（${gr[cat].length}件）</td><td class="amount-cell">${formatAmount(ct)}</td><td></td></tr>`; gr[cat].forEach(e=>{h+=renderRow(e);}); });
+    h += `<tr style="background:var(--text);color:white;font-weight:600;"><td colspan="5">経費合計</td><td class="amount-cell">${formatAmount(f.reduce((s,e)=>s+Number(e.amount),0))}</td><td></td></tr>`;
   } else {
-    filtered.forEach(e => { html += renderRow(e); });
-    const subtotal = filtered.reduce((s, e) => s + Number(e.amount), 0);
-    html += `<tr class="category-subtotal"><td colspan="5">${activeTab} 合計（${filtered.length}件）</td><td class="amount-cell">${formatAmount(subtotal)}</td><td></td></tr>`;
+    f.forEach(e=>{h+=renderRow(e);});
+    h += `<tr class="category-subtotal"><td colspan="5">${activeTab} 合計（${f.length}件）</td><td class="amount-cell">${formatAmount(f.reduce((s,e)=>s+Number(e.amount),0))}</td><td></td></tr>`;
   }
-  tbody.innerHTML = html;
+  document.getElementById('tableBody').innerHTML = h;
 }
-
 function renderRow(e) {
-  const img = e.photo
-    ? `<img class="receipt-thumb" src="${e.photo}" onclick="viewImage('${e.id}')">`
-    : `<div class="no-image">-</div>`;
-  return `<tr><td>${img}</td><td class="date-cell">${e.date}</td><td>${e.category}</td><td>${escapeHtml(e.store || '-')}</td><td>${escapeHtml(e.memo || '-')}</td><td class="amount-cell">${formatAmount(e.amount)}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="editExpense('${e.id}')">編集</button> <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">削除</button></td></tr>`;
+  const img = e.photo ? `<img class="receipt-thumb" src="${e.photo}" onclick="viewImage('${e.id}')">` : `<div class="no-image">-</div>`;
+  return `<tr><td>${img}</td><td class="date-cell">${e.date}</td><td>${e.category}</td><td>${esc(e.store||'-')}</td><td>${esc(e.memo||'-')}</td><td class="amount-cell">${formatAmount(e.amount)}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="editExpense('${e.id}')">編集</button> <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">削除</button></td></tr>`;
 }
-
-function escapeHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function render() { initYearSelector(); renderSummary(); renderChart(); renderTabs(); renderTable(); }
 
-// ===== Modal =====
+// ============================================================
+// Modal
+// ============================================================
 function resetDetectedLabels() {
-  ['dateDetected','storeDetected','amountDetected','categoryDetected'].forEach(id => {
-    document.getElementById(id).style.display = 'none';
-  });
-  document.getElementById('autoCategoryBadge').style.display = 'none';
-  document.getElementById('ocrStatus').className = 'ocr-status';
+  ['dateDetected','storeDetected','amountDetected','categoryDetected'].forEach(id => document.getElementById(id).style.display='none');
+  document.getElementById('autoCategoryBadge').style.display='none';
+  document.getElementById('ocrStatus').className='ocr-status';
 }
-
 function openAddModal() {
-  document.getElementById('modalTitle').textContent = '経費を追加';
-  document.getElementById('editId').value = '';
-  document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
-  document.getElementById('inputCategory').value = '仕入高';
-  document.getElementById('inputStore').value = '';
-  document.getElementById('inputAmount').value = '';
-  document.getElementById('inputMemo').value = '';
-  document.getElementById('photoPreview').style.display = 'none';
-  document.getElementById('photoPlaceholder').style.display = 'block';
-  document.getElementById('photoInput').value = '';
-  currentPhotoData = null;
-  resetDetectedLabels();
+  document.getElementById('modalTitle').textContent='経費を追加';
+  document.getElementById('editId').value='';
+  document.getElementById('inputDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('inputCategory').value='仕入高';
+  document.getElementById('inputStore').value='';
+  document.getElementById('inputAmount').value='';
+  document.getElementById('inputMemo').value='';
+  document.getElementById('photoPreview').style.display='none';
+  document.getElementById('photoPlaceholder').style.display='block';
+  document.getElementById('photoInput').value='';
+  currentPhotoData=null; resetDetectedLabels();
   document.getElementById('addModal').classList.add('active');
 }
 function closeAddModal() { document.getElementById('addModal').classList.remove('active'); }
 
-function saveExpense() {
+async function saveExpense() {
   const date = document.getElementById('inputDate').value;
   const category = document.getElementById('inputCategory').value;
   const amount = document.getElementById('inputAmount').value;
@@ -847,45 +805,42 @@ function saveExpense() {
     if (idx >= 0) {
       expenses[idx] = { ...expenses[idx], date, category, amount: Number(amount), store, memo };
       if (currentPhotoData) expenses[idx].photo = currentPhotoData;
+      await dbPut('expenses', expenses[idx]);
     }
   } else {
-    expenses.push({
+    const newExp = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       date, category, amount: Number(amount), store, memo,
       photo: currentPhotoData, createdAt: new Date().toISOString()
-    });
+    };
+    expenses.push(newExp);
+    await dbPut('expenses', newExp);
   }
-  saveData(); closeAddModal(); render();
+  closeAddModal(); render(); updateBackupBar();
+  showSaveIndicator('保存しました');
 }
 
 function editExpense(id) {
-  const e = expenses.find(x => x.id === id);
-  if (!e) return;
-  document.getElementById('modalTitle').textContent = '経費を編集';
-  document.getElementById('editId').value = id;
-  document.getElementById('inputDate').value = e.date;
-  document.getElementById('inputCategory').value = e.category;
-  document.getElementById('inputStore').value = e.store || '';
-  document.getElementById('inputAmount').value = e.amount;
-  document.getElementById('inputMemo').value = e.memo || '';
+  const e = expenses.find(x => x.id === id); if (!e) return;
+  document.getElementById('modalTitle').textContent='経費を編集';
+  document.getElementById('editId').value=id;
+  document.getElementById('inputDate').value=e.date;
+  document.getElementById('inputCategory').value=e.category;
+  document.getElementById('inputStore').value=e.store||'';
+  document.getElementById('inputAmount').value=e.amount;
+  document.getElementById('inputMemo').value=e.memo||'';
   resetDetectedLabels();
-  if (e.photo) {
-    document.getElementById('photoPreview').src = e.photo;
-    document.getElementById('photoPreview').style.display = 'block';
-    document.getElementById('photoPlaceholder').style.display = 'none';
-    currentPhotoData = e.photo;
-  } else {
-    document.getElementById('photoPreview').style.display = 'none';
-    document.getElementById('photoPlaceholder').style.display = 'block';
-    currentPhotoData = null;
-  }
+  if (e.photo) { document.getElementById('photoPreview').src=e.photo; document.getElementById('photoPreview').style.display='block'; document.getElementById('photoPlaceholder').style.display='none'; currentPhotoData=e.photo; }
+  else { document.getElementById('photoPreview').style.display='none'; document.getElementById('photoPlaceholder').style.display='block'; currentPhotoData=null; }
   document.getElementById('addModal').classList.add('active');
 }
 
-function deleteExpense(id) {
+async function deleteExpense(id) {
   if (!confirm('この経費データを削除しますか？')) return;
   expenses = expenses.filter(e => e.id !== id);
-  saveData(); render();
+  await dbDelete('expenses', id);
+  render(); updateBackupBar();
+  showSaveIndicator('削除しました');
 }
 
 function viewImage(id) {
@@ -895,126 +850,83 @@ function viewImage(id) {
   document.getElementById('imageViewer').classList.add('active');
 }
 
-function saveData() {
-  try { localStorage.setItem('expenses', JSON.stringify(expenses)); }
-  catch (e) { alert('保存容量の上限に達しました。古い写真データを削除してください。'); }
-}
-
-// ===== Store Mapping =====
-function openMappingModal() {
-  renderMappingList();
-  document.getElementById('mappingModal').classList.add('active');
-}
+// ============================================================
+// Store Mapping
+// ============================================================
+function openMappingModal() { renderMappingList(); document.getElementById('mappingModal').classList.add('active'); }
 function closeMappingModal() { document.getElementById('mappingModal').classList.remove('active'); }
-
 function renderMappingList() {
-  const list = document.getElementById('mappingList');
-  list.innerHTML = storeMappings.map((m, i) => `
-    <div class="mapping-item">
-      <input type="text" value="${escapeHtml(m.keyword)}" placeholder="キーワード" data-idx="${i}" data-field="keyword">
-      <span style="color:var(--text-muted);">→</span>
-      <select data-idx="${i}" data-field="category">
-        ${ETAX_CATEGORIES.map(c => `<option value="${c}" ${c === m.category ? 'selected' : ''}>${c}</option>`).join('')}
-      </select>
-      <button class="btn btn-danger btn-sm" onclick="removeMappingRow(${i})">×</button>
-    </div>
-  `).join('');
+  document.getElementById('mappingList').innerHTML = storeMappings.map((m,i) => `<div class="mapping-item"><input type="text" value="${esc(m.keyword)}" placeholder="キーワード"><span style="color:var(--text-muted);">→</span><select>${ETAX_CATEGORIES.map(c=>`<option value="${c}" ${c===m.category?'selected':''}>${c}</option>`).join('')}</select><button class="btn btn-danger btn-sm" onclick="removeMappingRow(${i})">×</button></div>`).join('');
 }
-
-function addMappingRow() {
-  storeMappings.push({ keyword: '', category: '仕入高' });
-  renderMappingList();
-  const list = document.getElementById('mappingList');
-  list.scrollTop = list.scrollHeight;
-}
-
-function removeMappingRow(idx) {
-  storeMappings.splice(idx, 1);
-  renderMappingList();
-}
-
-function saveMappings() {
-  const items = document.querySelectorAll('.mapping-item');
+function addMappingRow() { storeMappings.push({keyword:'',category:'仕入高'}); renderMappingList(); const l=document.getElementById('mappingList'); l.scrollTop=l.scrollHeight; }
+function removeMappingRow(i) { storeMappings.splice(i,1); renderMappingList(); }
+async function saveMappings() {
   storeMappings = [];
-  items.forEach(item => {
+  document.querySelectorAll('.mapping-item').forEach(item => {
     const kw = item.querySelector('input').value.trim();
     const cat = item.querySelector('select').value;
     if (kw) storeMappings.push({ keyword: kw, category: cat });
   });
-  localStorage.setItem('storeMappings', JSON.stringify(storeMappings));
+  await dbPut('settings', { key: 'storeMappings', value: storeMappings });
   closeMappingModal();
+  showSaveIndicator('店舗設定を保存しました');
 }
 
-// ===== Excel Export =====
+// ============================================================
+// Excel Export
+// ============================================================
 function exportExcel() {
-  const year = getSelectedYear();
-  const yearExpenses = expenses
-    .filter(e => new Date(e.date).getFullYear() === year)
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-  if (yearExpenses.length === 0) { alert('エクスポートするデータがありません。'); return; }
+  const y = getSelectedYear();
+  const ye = expenses.filter(e=>new Date(e.date).getFullYear()===y).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if (ye.length===0) { alert('エクスポートするデータがありません。'); return; }
   const wb = XLSX.utils.book_new();
+  const d1 = [['日付','勘定科目','取引先','金額','内容']];
+  ye.forEach(e => d1.push([e.date,e.category,e.store||'',e.amount,e.memo||'']));
+  const gt = ye.reduce((s,e)=>s+Number(e.amount),0);
+  d1.push([]); d1.push(['','','合計',gt,'']);
+  const ws1 = XLSX.utils.aoa_to_sheet(d1);
+  ws1['!cols']=[{wch:12},{wch:14},{wch:20},{wch:14},{wch:30}];
+  XLSX.utils.book_append_sheet(wb,ws1,'経費明細');
 
-  const detailData = [['日付', '勘定科目', '取引先', '金額', '内容']];
-  yearExpenses.forEach(e => { detailData.push([e.date, e.category, e.store || '', e.amount, e.memo || '']); });
-  const grandTotal = yearExpenses.reduce((s, e) => s + Number(e.amount), 0);
-  detailData.push([]); detailData.push(['', '', '合計', grandTotal, '']);
-  const ws1 = XLSX.utils.aoa_to_sheet(detailData);
-  ws1['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 30 }];
-  XLSX.utils.book_append_sheet(wb, ws1, '経費明細');
+  const d2=[['勘定科目','件数','合計金額']];
+  const ct={},cc={}; ye.forEach(e=>{ct[e.category]=(ct[e.category]||0)+Number(e.amount);cc[e.category]=(cc[e.category]||0)+1;});
+  ETAX_CATEGORIES.forEach(c=>d2.push([c,cc[c]||0,ct[c]||0]));
+  d2.push([]); d2.push(['経費合計',ye.length,gt]);
+  const ws2=XLSX.utils.aoa_to_sheet(d2);
+  ws2['!cols']=[{wch:16},{wch:8},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws2,'勘定科目別合計');
 
-  const summaryData = [['勘定科目', '件数', '合計金額']];
-  const catTotals = {}, catCounts = {};
-  yearExpenses.forEach(e => {
-    catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount);
-    catCounts[e.category] = (catCounts[e.category] || 0) + 1;
-  });
-  ETAX_CATEGORIES.forEach(cat => { summaryData.push([cat, catCounts[cat] || 0, catTotals[cat] || 0]); });
-  summaryData.push([]); summaryData.push(['経費合計', yearExpenses.length, grandTotal]);
-  const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
-  ws2['!cols'] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }];
-  XLSX.utils.book_append_sheet(wb, ws2, '勘定科目別合計');
+  const uc=ETAX_CATEGORIES.filter(c=>ct[c]);
+  const d3=[['月',...uc,'月合計']];
+  const mbc={}; ye.forEach(e=>{const k=`${new Date(e.date).getMonth()}_${e.category}`;mbc[k]=(mbc[k]||0)+Number(e.amount);});
+  for(let m=0;m<12;m++){const r=[`${m+1}月`];let mt=0;uc.forEach(c=>{const v=mbc[`${m}_${c}`]||0;r.push(v);mt+=v;});r.push(mt);d3.push(r);}
+  const ar=['年間合計'];uc.forEach(c=>ar.push(ct[c]||0));ar.push(gt);d3.push([]);d3.push(ar);
+  const ws3=XLSX.utils.aoa_to_sheet(d3);
+  ws3['!cols']=[{wch:8},...uc.map(()=>({wch:14})),{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws3,'月別集計');
 
-  const usedCats = ETAX_CATEGORIES.filter(c => catTotals[c]);
-  const monthlyData = [['月', ...usedCats, '月合計']];
-  const monthlyByCat = {};
-  yearExpenses.forEach(e => {
-    const key = `${new Date(e.date).getMonth()}_${e.category}`;
-    monthlyByCat[key] = (monthlyByCat[key] || 0) + Number(e.amount);
-  });
-  for (let m = 0; m < 12; m++) {
-    const row = [`${m + 1}月`];
-    let monthTotal = 0;
-    usedCats.forEach(cat => { const val = monthlyByCat[`${m}_${cat}`] || 0; row.push(val); monthTotal += val; });
-    row.push(monthTotal);
-    monthlyData.push(row);
-  }
-  const annualRow = ['年間合計'];
-  usedCats.forEach(cat => annualRow.push(catTotals[cat] || 0));
-  annualRow.push(grandTotal);
-  monthlyData.push([]); monthlyData.push(annualRow);
-  const ws3 = XLSX.utils.aoa_to_sheet(monthlyData);
-  ws3['!cols'] = [{ wch: 8 }, ...usedCats.map(() => ({ wch: 14 })), { wch: 14 }];
-  XLSX.utils.book_append_sheet(wb, ws3, '月別集計');
-
-  XLSX.writeFile(wb, `ignis_経費管理_${year}年.xlsx`);
+  XLSX.writeFile(wb,`ignis_経費管理_${y}年.xlsx`);
 }
 
-// ===== Drag & drop =====
+// ============================================================
+// Drag & drop, event listeners
+// ============================================================
 const uploadArea = document.getElementById('photoUpload');
-uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.style.borderColor = 'var(--accent)'; });
-uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = 'var(--border)'; });
-uploadArea.addEventListener('drop', e => {
-  e.preventDefault(); uploadArea.style.borderColor = 'var(--border)';
-  const file = e.dataTransfer.files[0];
-  if (file && file.type.startsWith('image/')) {
-    document.getElementById('photoInput').files = e.dataTransfer.files;
-    handlePhoto({ target: { files: [file] } });
-  }
-});
-document.getElementById('addModal').addEventListener('click', function(e) { if (e.target === this) closeAddModal(); });
-document.getElementById('mappingModal').addEventListener('click', function(e) { if (e.target === this) closeMappingModal(); });
+uploadArea.addEventListener('dragover', e=>{e.preventDefault();uploadArea.style.borderColor='var(--accent)';});
+uploadArea.addEventListener('dragleave', ()=>{uploadArea.style.borderColor='var(--border)';});
+uploadArea.addEventListener('drop', e=>{e.preventDefault();uploadArea.style.borderColor='var(--border)';const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){document.getElementById('photoInput').files=e.dataTransfer.files;handlePhoto({target:{files:[f]}});}});
+document.getElementById('addModal').addEventListener('click', function(e){if(e.target===this)closeAddModal();});
+document.getElementById('mappingModal').addEventListener('click', function(e){if(e.target===this)closeMappingModal();});
 
-render();
+// ============================================================
+// Service Worker (PWA - offline & installable)
+// ============================================================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Start
+init();
 </script>
 </body>
 </html>

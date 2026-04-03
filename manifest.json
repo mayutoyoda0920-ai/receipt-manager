@@ -1,0 +1,17 @@
+{
+  "name": "ignis 経費管理",
+  "short_name": "ignis経費",
+  "description": "ignis 経費管理ツール - レシート撮影・自動分類・年間集計",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fbf7f0",
+  "theme_color": "#423e3e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23423e3e'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%23c4863c' font-family='serif'>ig</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
